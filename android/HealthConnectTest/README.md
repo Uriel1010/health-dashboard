@@ -1,5 +1,11 @@
 # HealthConnectApp
 
+## Meal details and customizable rings
+
+Tap a meal in Today or Food to open its details. The meal menu also has Open meal and Copy meal ID actions. Details include Copy meal, Copy meal ID, and Edit nutrition; edits cover all seven supported nutrients and use the signed-in account. A successful save reconciles cached meals and widget totals. Offline views use saved meals; edits require connectivity.
+
+Settings → Widgets → Custom nutrition rings opens a live configuration preview. Select one to five rings, individual colors, a solid/transparent/image background, square-to-circle corner radius, center text size/color, and units. Each widget is configured separately and has a settings button on the home screen. Home-screen resizing supports 1×1 through 5×5 subject to the launcher's grid; editor size sliders are previews only.
+
 ## Offline nutrition
 
 After a successful online refresh, Today and Food reopen with the last complete meal list, totals, daily goals, and nutrition-day date. Trends also retain statistics and goal references. Failed refreshes preserve saved data and show a saved-data notice; an older nutrition day stays labeled with its original date. The cache is scoped to the server and signed-in session, so changing accounts or signing out hides the previous account's data. Meal uploads still require a connection.

@@ -648,7 +648,8 @@ fun HealthDashboardScreen(modifier: Modifier = Modifier, openFood: Boolean = fal
         refreshAll()
     }
 
-    LaunchedEffect(selectedTab, settings.readToken, settings.serverBaseUrl, mealListRevision) {
+    val externalMealRevision by MealChanges.revision.collectAsState()
+    LaunchedEffect(selectedTab, settings.readToken, settings.serverBaseUrl, mealListRevision, externalMealRevision) {
         if ((selectedTab == AppTab.Food || selectedTab == AppTab.Today) &&
             settings.readToken.isNotBlank() &&
             settings.serverBaseUrl.isNotBlank()
@@ -1592,6 +1593,8 @@ private fun TodayMealsCard(
     onSync: () -> Unit,
     onDelete: (ServerMeal) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
     ReferenceCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1617,6 +1620,12 @@ private fun TodayMealsCard(
                         else Icon(Icons.Default.MoreVert, "Options for ${meal.title}", Modifier.size(18.dp))
                     }
                     DropdownMenu(expanded = mealMenu, onDismissRequest = { mealMenu = false }) {
+                        DropdownMenuItem(text = { Text("Open meal") }, onClick = { mealMenu = false; scope.launch { openMeal(context, meal) } })
+                        DropdownMenuItem(text = { Text("Copy meal ID") }, onClick = {
+                            mealMenu = false
+                            context.getSystemService(android.content.ClipboardManager::class.java)
+                                .setPrimaryClip(android.content.ClipData.newPlainText("Meal ID", meal.serverId.toString()))
+                        })
                         DropdownMenuItem(text = { Text("Delete meal", color = MaterialTheme.colorScheme.error) }, onClick = { mealMenu = false; onDelete(meal) }, leadingIcon = { Icon(Icons.Default.Delete, null) })
                     }
                 }

@@ -34,6 +34,13 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.HealthConnectTest">
         <activity android:name=".ui.MealNotificationActivity" android:exported="false" android:theme="@style/Theme.HealthConnectTest" />
+        <activity android:name=".widget.CustomRingsConfigActivity" android:exported="true" android:theme="@style/Theme.HealthConnectTest">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".widget.CustomRingsWidgetProvider" android:exported="false" android:label="Custom nutrition rings">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/custom_rings_widget_info" />
+        </receiver>
         <receiver android:name=".sync.MealNotificationDismissReceiver" android:exported="false" />
         <service android:name=".sync.MealMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>

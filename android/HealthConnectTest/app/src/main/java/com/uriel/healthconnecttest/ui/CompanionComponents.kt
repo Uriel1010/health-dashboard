@@ -1,5 +1,8 @@
 package com.uriel.healthconnecttest.ui
 
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -77,7 +80,11 @@ internal fun MealIllustration(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun ReferenceMealRow(meal: ServerMeal, trailing: @Composable (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
+    val mealContext = androidx.compose.ui.platform.LocalContext.current
+    val mealScope = androidx.compose.runtime.rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${meal.title}") {
+        mealScope.launch { openMeal(mealContext, meal) }
+    }.heightIn(min = 48.dp).padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         MealIllustration()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
