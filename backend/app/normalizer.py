@@ -3,6 +3,9 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import HTTPException, status
+from pydantic import ValidationError
+
+from app.health_hub import HealthHubPayload
 
 
 METRIC_ALIASES = {
@@ -27,6 +30,14 @@ def parse_snapshot_payload(payload: Any) -> dict[str, Any]:
 
     captured_raw = payload.get("capturedAt") or payload.get("captured_at") or payload.get("timestamp")
     captured_at = _parse_datetime(captured_raw, "capturedAt")
+
+    if "healthHub" in payload:
+        try:
+            HealthHubPayload.model_validate(payload["healthHub"])
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid healthHub payload"
+            ) from exc
 
     metrics_source = payload.get("metrics") if isinstance(payload.get("metrics"), dict) else {}
     normalized = {

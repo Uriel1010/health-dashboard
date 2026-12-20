@@ -1,8 +1,10 @@
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.config import Settings, get_settings
 from app.crud import (
     HISTORY_METRICS,
     get_device,
@@ -12,6 +14,7 @@ from app.crud import (
     get_snapshot_by_id,
 )
 from app.database import get_db
+from app.health_hub import HealthHubResponse, get_health_hub
 from app.models import Device, HealthSnapshot, User
 from app.auth import require_data_user
 from app.schemas import (
@@ -25,6 +28,21 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/api/v1/health", tags=["health"])
+
+
+@router.get("/hub", response_model=HealthHubResponse)
+def health_hub(
+    deviceId: str = Query(min_length=1),
+    days: Literal["7", "14", "30"] = "7",
+    db: Session = Depends(get_db),
+    user: User = Depends(require_data_user),
+    settings: Settings = Depends(get_settings),
+) -> HealthHubResponse:
+    """Latest daily summaries for the device's current calendar window (up to 512 hub snapshots)."""
+    device = get_device(db, user.id, deviceId)
+    if device is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
+    return get_health_hub(db, device, int(days), settings.app_timezone)
 
 
 @router.get("/latest", response_model=LatestSnapshotResponse)

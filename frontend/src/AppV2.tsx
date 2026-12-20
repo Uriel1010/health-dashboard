@@ -5,6 +5,7 @@ import { accountApi, adminUsersApi, ApiError, authApi, dashboardApi } from "./ap
 import type { ManualMealPayload } from "./apiV2";
 import type { CurrentUser, FoodGoals, IngestTokenStatus } from "./accountTypes";
 import type { NutritionStatistics } from "./statisticsTypes";
+import { HealthHubPanel } from "./components/HealthHubPanel";
 import { HistoryTable } from "./components/HistoryTable";
 import { MealEntryModal } from "./components/MealEntryModal";
 import { MetricCard } from "./components/MetricCard";
@@ -152,9 +153,11 @@ function Dashboard({ user, onUserChange, onLogout }: { user: CurrentUser; onUser
   const [mealEditorOpen, setMealEditorOpen] = useState(false);
   const [mealNotice, setMealNotice] = useState("");
   const [deletingDeviceId, setDeletingDeviceId] = useState<string | null>(null);
+  const [healthHubRefreshKey, setHealthHubRefreshKey] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setHealthHubRefreshKey((key) => key + 1);
     setError("");
     try {
       const [account, deviceList] = await Promise.all([authApi.me(), dashboardApi.devices()]);
@@ -389,6 +392,7 @@ function Dashboard({ user, onUserChange, onLogout }: { user: CurrentUser; onUser
         </section>
 
         <NutritionStatisticsPanel data={statistics} goals={goals} />
+        <HealthHubPanel deviceId={selectedDevice} refreshKey={healthHubRefreshKey} />
 
         <div className="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <HistoryTable snapshots={recent} expandedId={expanded} onToggle={(id) => setExpanded((current) => current === id ? null : id)} onViewRaw={openRaw} />

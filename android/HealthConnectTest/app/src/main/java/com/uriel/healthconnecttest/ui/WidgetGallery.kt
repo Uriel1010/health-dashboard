@@ -39,6 +39,23 @@ fun WidgetGallery() {
     }
     Text("Your home screen", style = MaterialTheme.typography.titleLarge)
     Text("Mix today's progress with longer-term averages. Add as many as you like.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Custom nutrition rings", style = MaterialTheme.typography.titleMedium)
+            Text("1–5 rings · Individual colors · Photo or transparent background · Resizable 1×1–5×5")
+            Button(onClick = { context.startActivity(Intent(context, CustomRingsConfigActivity::class.java)) }) { Text("Customize & add") }
+        }
+    }
+    val customRingIds = manager.getAppWidgetIds(ComponentName(context, CustomRingsWidgetProvider::class.java))
+    if (customRingIds.isNotEmpty()) {
+        Text("Your custom rings", style = MaterialTheme.typography.titleMedium)
+        customRingIds.forEachIndexed { index, id ->
+            OutlinedButton(onClick = { context.startActivity(Intent(context, CustomRingsConfigActivity::class.java)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Customize rings widget ${index + 1}")
+            }
+        }
+    }
     val choices = listOf(
         Triple("Today's progress", "Wide · Calories, protein and fiber with progress bars", NutritionWidgetProvider::class.java),
         Triple("Daily rings", "Compact · Today's nutrition in three rings", NutritionRingsWidgetProvider::class.java),

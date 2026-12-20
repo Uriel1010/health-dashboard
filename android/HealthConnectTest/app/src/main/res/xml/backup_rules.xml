@@ -6,6 +6,8 @@
    See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
+    <exclude domain="file" path="ring_backgrounds/" />
+    <exclude domain="sharedpref" path="custom_rings_widgets.xml" />
     <exclude domain="sharedpref" path="meal_push.xml" />
     <exclude domain="sharedpref" path="nutrition_offline.xml" />
     <!--

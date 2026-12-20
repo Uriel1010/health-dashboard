@@ -88,7 +88,19 @@ class HealthSnapshotBuilder(
             appVersion = appVersion(),
             metrics = metrics,
             permissions = permissions,
-            errors = errors
+            errors = errors,
+            healthHub = if (com.uriel.healthconnecttest.data.HealthHubPreferences.enabled(context) &&
+                manager.getAvailability() == HealthConnectAvailability.Available &&
+                (!requireBackgroundPermission || backgroundPermissionGranted)) {
+                try {
+                    com.uriel.healthconnecttest.health.HealthHubReader(context).read()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (exception: Exception) {
+                    errors += "healthHub: ${exception.javaClass.simpleName}"
+                    null
+                }
+            } else null
         )
     }
 
@@ -101,6 +113,8 @@ class HealthSnapshotBuilder(
         if (!canRead(metric)) return null
         return try {
             read()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (exception: Exception) {
             errors += "${metric.permissionKey}: ${exception.message ?: "read failed"}"
             null

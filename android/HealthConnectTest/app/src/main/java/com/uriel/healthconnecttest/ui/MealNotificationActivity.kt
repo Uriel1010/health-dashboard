@@ -34,6 +34,8 @@ class MealNotificationActivity : ComponentActivity() {
     private var meal by mutableStateOf<ServerMeal?>(null)
     private var error by mutableIntStateOf(0)
     private var loading by mutableStateOf(true)
+    private var usingSaved by mutableStateOf(false)
+    private var loadSequence = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +59,7 @@ class MealNotificationActivity : ComponentActivity() {
                                 Text(stringResource(error), style = MaterialTheme.typography.bodyLarge)
                                 OutlinedButton(onClick = { loadMeal() }) { Text(stringResource(R.string.meal_notification_retry)) }
                             } else meal?.let { item ->
+                                if (usingSaved) Text("Saved meal · Connect to refresh or save edits", style = MaterialTheme.typography.bodySmall)
                                 Text(item.title, style = MaterialTheme.typography.headlineMedium)
                                 Text(MealNotificationContent.nutrients(this@MealNotificationActivity, item), style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.primary)
@@ -69,7 +72,14 @@ class MealNotificationActivity : ComponentActivity() {
                                         Text(stringResource(R.string.meal_notification_carbs, format.format(item.carbsG)))
                                         Text(stringResource(R.string.meal_notification_fat, format.format(item.fatG)))
                                         item.fiberG?.let { Text(stringResource(R.string.meal_notification_fiber, format.format(it))) }
+                                        item.sugarG?.let { Text("Sugar: ${format.format(it)} g") }
+                                        item.sodiumMg?.let { Text("Sodium: ${format.format(it)} mg") }
                                     }
+                                }
+                                MealManagementActions(item, intent.getStringExtra("account_scope").orEmpty()) { updated ->
+                                    loadSequence += 1
+                                    meal = updated
+                                    usingSaved = false
                                 }
                             }
                             Button(onClick = {
@@ -87,22 +97,31 @@ class MealNotificationActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); loadMeal() }
 
     private fun loadMeal() {
-        meal = null; error = 0; loading = true
+        val sequence = ++loadSequence
+        error = 0; loading = true
         lifecycleScope.launch {
             val settings = ServerSettingsRepository(applicationContext).settings.first()
             if (intent.getStringExtra("account_scope") != MealPush.scope(settings) || settings.readToken.isBlank()) {
+                meal = null
                 error = R.string.meal_notification_account_changed; loading = false; return@launch
             }
+            val savedMeal = NutritionOfflineStore.read(applicationContext, settings)?.meals?.firstOrNull { it.serverId == intent.getLongExtra("meal_id", -1) }
+            meal = savedMeal
+            usingSaved = savedMeal != null
+            if (savedMeal != null) loading = false
+            var networkFailed = false
             val item = withContext(Dispatchers.IO) {
                 try { MealPush.fetchMeal(settings, intent.getLongExtra("meal_id", -1)) }
                 catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                catch (_: Exception) { null }
+                catch (_: Exception) { networkFailed = true; null }
             }
             val current = ServerSettingsRepository(applicationContext).settings.first()
+            if (sequence != loadSequence) return@launch
             when {
-                MealPush.scope(current) != MealPush.scope(settings) -> error = R.string.meal_notification_account_changed
-                item == null -> error = R.string.meal_notification_unavailable
-                else -> meal = item
+                MealPush.scope(current) != MealPush.scope(settings) -> { meal = null; error = R.string.meal_notification_account_changed }
+                item == null && networkFailed && savedMeal != null -> meal = savedMeal
+                item == null -> { meal = null; error = R.string.meal_notification_unavailable }
+                else -> { meal = item; usingSaved = false }
             }
             loading = false
         }

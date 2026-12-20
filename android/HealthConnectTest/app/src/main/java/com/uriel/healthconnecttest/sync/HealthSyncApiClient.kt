@@ -297,6 +297,31 @@ class HealthSyncApiClient(
         }
     }
 
+    suspend fun updateMeal(settings: ServerSettings, mealId: Long, edit: MealNutritionEdit): ServerMeal {
+        validateReadSettings(settings)
+        require(mealId > 0)
+        return withContext(Dispatchers.IO) {
+            val request = Request.Builder()
+                .url("${settings.serverBaseUrl.trimEnd('/')}/api/v1/nutrition/meals/$mealId")
+                .header("Cookie", settings.readToken)
+                .patch(edit.toJson().toString().toRequestBody(JSON)).build()
+            client.newCall(request).execute().use { response ->
+                check(response.isSuccessful) {
+                    when (response.code) {
+                        401, 403 -> "Sign in again to edit this meal."
+                        404 -> "This meal is no longer available."
+                        422 -> "The server rejected these nutrition values. Check the fields."
+                        else -> "Could not save meal (HTTP ${response.code}). Your edits are still here."
+                    }
+                }
+                val parsed = parseServerMeals(JSONObject().put("meals", org.json.JSONArray()
+                    .put(JSONObject(response.body?.string().orEmpty()))).toString())
+                check(parsed.failedCount == 0 && parsed.meals.singleOrNull()?.serverId == mealId)
+                parsed.meals.single()
+            }
+        }
+    }
+
     suspend fun deleteMeal(settings: ServerSettings, mealId: Long): SyncResult {
         validateSettings(settings)
         require(mealId > 0) { "Meal ID must be positive" }

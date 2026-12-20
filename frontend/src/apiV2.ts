@@ -15,6 +15,7 @@ import type {
 } from "./accountTypes";
 import type { Meal } from "./types";
 import type { NutritionStatistics } from "./statisticsTypes";
+import type { HealthHubResponse, HubRange } from "./healthHubTypes";
 
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
 const defaultApiBaseUrl = window.location.port === "3016"
@@ -50,12 +51,13 @@ export type ManualMealPayload = JsonBody & {
   sodiumMg?: number;
 };
 
-async function request<T>(path: string, method = "GET", body?: JsonBody): Promise<T> {
+async function request<T>(path: string, method = "GET", body?: JsonBody, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method,
     credentials: "include",
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   });
   if (!response.ok) {
     let detail = `${response.status} ${response.statusText}`;
@@ -113,6 +115,8 @@ export const dashboardApi = {
   devices: () => request<Device[]>("/api/v1/devices"),
   deleteDevice: (deviceId: string) => request<void>(`/api/v1/devices/${encodeURIComponent(deviceId)}`, "DELETE"),
   latest: (deviceId: string) => request<LatestResponse>(`/api/v1/health/latest${query({ deviceId })}`),
+  healthHub: (deviceId: string, days: HubRange, signal: AbortSignal) =>
+    request<HealthHubResponse>(`/api/v1/health/hub${query({ deviceId, days })}`, "GET", undefined, signal),
   recent: (deviceId: string, from?: string, to?: string) =>
     request<RecentSnapshotsResponse>(`/api/v1/health/recent${query({ deviceId, limit: 20, from, to })}`),
   history: (deviceId: string, metric: string, from?: string, to?: string) =>

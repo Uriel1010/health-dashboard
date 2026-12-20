@@ -8,5 +8,6 @@ object NutritionWidgetsUpdater {
         NutritionRingsWidgetUpdater.updateAll(context)
         NutritionAverageWidgetProvider.updateAll(context)
         CompanionWidgetProvider.updateAll(context)
+        CustomRingsWidgetProvider.updateAll(context)
     }
 }

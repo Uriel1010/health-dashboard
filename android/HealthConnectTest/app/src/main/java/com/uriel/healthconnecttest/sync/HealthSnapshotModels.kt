@@ -29,7 +29,8 @@ data class HealthSnapshot(
     val appVersion: String,
     val metrics: HealthSnapshotMetrics,
     val permissions: Map<String, String>,
-    val errors: List<String>
+    val errors: List<String>,
+    val healthHub: com.uriel.healthconnecttest.health.HealthHubData? = null
 ) {
     fun toJson(): String {
         return JSONObject()
@@ -41,6 +42,7 @@ data class HealthSnapshot(
             .put("metrics", metrics.toJson())
             .put("permissions", JSONObject(permissions))
             .put("errors", JSONArray(errors))
+            .apply { healthHub?.let { put("healthHub", it.toJson()) } }
             .toString()
     }
 }
