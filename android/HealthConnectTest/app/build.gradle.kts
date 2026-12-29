@@ -91,3 +91,12 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.outputs.forEach {
+            it.versionCode.set(18)
+            it.versionName.set("0.8.1")
+        }
+    }
+}

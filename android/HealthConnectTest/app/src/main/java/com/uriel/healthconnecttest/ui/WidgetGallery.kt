@@ -19,6 +19,7 @@ import com.uriel.healthconnecttest.sync.NutritionMetric
 @Composable
 fun WidgetGallery() {
     val context = LocalContext.current
+    (context.applicationContext as? WidgetExtension)?.GalleryEntry()
     var notice by remember { mutableStateOf("") }
     val manager = remember { AppWidgetManager.getInstance(context) }
     var configureAverage by remember { mutableStateOf(false) }

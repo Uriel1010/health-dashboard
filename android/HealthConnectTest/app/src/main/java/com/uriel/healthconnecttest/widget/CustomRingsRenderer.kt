@@ -13,7 +13,7 @@ object CustomRingsRenderer {
         NutritionMetric.Fat -> progress.fatG to progress.fatGoal
         NutritionMetric.Fiber -> progress.fiberG to progress.fiberGoal
     }
-    fun render(settings: CustomRingsSettings, width: Int, height: Int, progress: NutritionWidgetProgress, image: Bitmap? = null): Bitmap {
+    fun render(settings: CustomRingsSettings, width: Int, height: Int, progress: NutritionWidgetProgress, image: Bitmap? = null, caloriesOnly: Boolean = false): Bitmap {
         val w = (width.coerceIn(40, 600) * 2).coerceAtMost(700)
         val h = (height.coerceIn(40, 600) * 2).coerceAtMost(700)
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -47,20 +47,24 @@ object CustomRingsRenderer {
             paint.color = ring.color
             if (ratio > 0) canvas.drawArc(cx - radius, cy - radius, cx + radius, cy + radius, -90f, ratio * 360, false, paint)
         }
-        val center = if (settings.rings.any { it.metric == settings.centerMetric }) settings.centerMetric else settings.rings.first().metric
+        val center = when {
+            caloriesOnly -> NutritionMetric.Calories
+            settings.rings.any { it.metric == settings.centerMetric } -> settings.centerMetric
+            else -> settings.rings.first().metric
+        }
         val value = value(progress, center).first
         val text = NumberFormat.getIntegerInstance().format(value)
         val hole = outer - (settings.rings.size - 1) * spacing - stroke
         paint.style = Paint.Style.FILL; paint.color = settings.textColor
         paint.textAlign = Paint.Align.CENTER; paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
         paint.textSize = settings.centerTextSize * 2f
-        val maxTextWidth = hole * 1.6f
+        val maxTextWidth = hole * (if (caloriesOnly) 1.82f else 1.6f)
         if (paint.measureText(text) > maxTextWidth) paint.textSize *= maxTextWidth / paint.measureText(text)
         val baseline = cy - (paint.ascent() + paint.descent()) / 2f - edge * .025f
         canvas.drawText(text, cx, baseline, paint)
         paint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-        paint.textSize = min(paint.textSize * .48f, hole * .24f)
-        val caption = center.label + if (settings.showUnits) " · ${center.unit}" else ""
+        paint.textSize = if (caloriesOnly) edge * .065f else min(paint.textSize * .48f, hole * .24f)
+        val caption = if (caloriesOnly) center.unit else center.label + if (settings.showUnits) " · ${center.unit}" else ""
         if (paint.measureText(caption) > maxTextWidth) paint.textSize *= maxTextWidth / paint.measureText(caption)
         canvas.drawText(caption, cx, baseline + edge * .085f, paint)
         canvas.restore()

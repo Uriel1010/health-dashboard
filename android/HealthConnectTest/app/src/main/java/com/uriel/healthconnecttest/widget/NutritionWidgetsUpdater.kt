@@ -9,5 +9,6 @@ object NutritionWidgetsUpdater {
         NutritionAverageWidgetProvider.updateAll(context)
         CompanionWidgetProvider.updateAll(context)
         CustomRingsWidgetProvider.updateAll(context)
+        (context.applicationContext as? WidgetExtension)?.refreshWidgets()
     }
 }

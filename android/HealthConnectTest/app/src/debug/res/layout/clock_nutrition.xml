@@ -1,0 +1,37 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:layoutDirection="ltr"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="12" android:gravity="center">
+        <TextView android:id="@+id/sky" style="@style/ClockHeader"/>
+        <TextClock android:id="@+id/calendar_date" style="@style/ClockHeader"
+            android:textDirection="locale" android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM"/>
+    </LinearLayout>
+    <FrameLayout android:id="@+id/local_target" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="57">
+        <TextClock android:id="@+id/local_time" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_gravity="center"
+            android:gravity="center" android:includeFontPadding="false" android:maxLines="1"
+            android:textDirection="ltr" android:fontFamily="sans-serif-light"
+            android:scaleY="1.76" android:textSize="86dp" android:textColor="#EEFFFFFF"
+            android:format12Hour="HH:mm" android:format24Hour="HH:mm"/>
+        <LinearLayout android:id="@+id/bands" android:orientation="vertical" android:layout_gravity="center" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    </FrameLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="31" android:gravity="center">
+        <ImageView android:id="@+id/clock_rings" android:layout_width="0dp"
+            android:layout_weight="1" android:layout_height="match_parent"
+            android:scaleType="fitEnd" android:paddingRight="12dp"/>
+        <LinearLayout android:id="@+id/world_target" android:orientation="vertical"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+            android:paddingLeft="8dp" android:gravity="center_vertical">
+            <TextView android:id="@+id/world_city" style="@style/ClockLine"
+                android:letterSpacing="0.07" android:text="DENVER 🇺🇸"/>
+            <TextClock android:id="@+id/world_time" style="@style/ClockLine"
+                android:layout_weight="1.95" android:textDirection="ltr" android:textSize="28dp"
+                android:timeZone="America/Denver" android:format12Hour="HH:mm" android:format24Hour="HH:mm"/>
+            <TextView android:id="@+id/world_zone" style="@style/ClockLine"
+                android:textColor="#C4FFFFFF" android:text="Mountain Time"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

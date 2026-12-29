@@ -162,6 +162,7 @@ class CustomRingsConfigActivity : ComponentActivity() {
                                         try {
                                             CustomRingsStore.save(applicationContext, id, settings)
                                             CustomRingsWidgetProvider.updateAll(applicationContext)
+                                            (applicationContext as? WidgetExtension)?.refreshWidgets()
                                             if (original.imageName.isNotEmpty() && original.imageName != settings.imageName) CustomRingsStore.imageFile(applicationContext, original.imageName).delete()
                                             pendingImage = null
                                             setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)); finish()

@@ -1,0 +1,8 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/band" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <TextClock android:id="@+id/band_digits" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:gravity="center"
+        android:includeFontPadding="false" android:maxLines="1"
+        android:textDirection="ltr" android:fontFamily="sans-serif-light"
+        android:scaleY="1.76" android:format12Hour="HH:mm" android:format24Hour="HH:mm"/>
+</FrameLayout>
