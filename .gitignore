@@ -1,6 +1,11 @@
 # Local deployment and secrets
 .env
 .env.*
+vapid.env
+web-push.env
+firebase-service-account*.json
+*-firebase-adminsdk-*.json
+google-services.json
 !.env.example
 docker-compose.override.yml
 *.pem

@@ -1,8 +1,10 @@
-# Health Dashboard + Android Companion
+# Health Dashboard, mobile web app and Android companion
 
-Your health metrics and nutrition journal, on your own server. A React dashboard and a native Kotlin / Jetpack Compose Android app share one account, one set of nutrition goals, and one nutrition-day boundary.
+The dashboard at `/`, the installable [mobile web app](docs/WEBAPP.md) at `/app/` and the native Android app share an account, nutrition goals and the same nutrition day. On iPhone, open `/app/` in Safari and choose Share → Add to Home Screen.
 
-[Download Android APK](https://github.com/Uriel1010/health-dashboard/releases/download/android-production-v0.6.3/app-release.apk) · [Production release](https://github.com/Uriel1010/health-dashboard/releases/tag/android-production-v0.6.3) · [All releases](https://github.com/Uriel1010/health-dashboard/releases) · [API documentation](docs/USER_API.md)
+See [branches, version tags and recovery](docs/VERSIONING.md) for the source baseline and release history.
+
+[Download Android APK](https://github.com/Uriel1010/health-dashboard/releases/download/android-production-v0.7.0/app-release.apk) · [Production release](https://github.com/Uriel1010/health-dashboard/releases/tag/android-production-v0.7.0) · [All releases](https://github.com/Uriel1010/health-dashboard/releases) · [API documentation](docs/USER_API.md)
 
 ![Desktop health dashboard showing sample activity, heart rate, sleep, weight, and sync status](docs/images/dashboard-desktop.png)
 
@@ -99,8 +101,8 @@ For remote access, deploy behind HTTPS, set `SESSION_COOKIE_SECURE=true`, and ex
 
 **Minimum Android version: 9 / API 28.** Health features additionally require Health Connect availability, a data-producing app, and the relevant permissions.
 
-1. Download the [production APK](https://github.com/Uriel1010/health-dashboard/releases/download/android-production-v0.6.3/app-release.apk).
-2. Verify its SHA-256 against the [release checksums](https://github.com/Uriel1010/health-dashboard/releases/download/android-production-v0.6.3/SHA256SUMS).
+1. Download the [production APK](https://github.com/Uriel1010/health-dashboard/releases/download/android-production-v0.7.0/app-release.apk).
+2. Verify its SHA-256 against the [release checksums](https://github.com/Uriel1010/health-dashboard/releases/download/android-production-v0.7.0/SHA256SUMS).
 3. Install the APK and enter your server URL and dashboard account in Settings. Configure the account ingest token for health uploads and meal writes.
 4. Grant the Health Connect permissions you want to use. Optionally enable new-meal notifications and add a nutrition widget from your launcher.
 
@@ -126,6 +128,7 @@ The production release also includes a signed AAB for possible future store subm
 health-dashboard/
 ├── backend/                    FastAPI, PostgreSQL, accounts, nutrition APIs
 ├── frontend/                   React, TypeScript, Vite dashboard
+│   └── webapp/                 Installable mobile client and service worker
 ├── android/HealthConnectTest/   Kotlin / Jetpack Compose Android app
 ├── docs/                       Setup, API, security, release guides, screenshots
 └── scripts/                    Backup, restore, and release helpers
@@ -138,6 +141,7 @@ Frontend, from `frontend/`:
 ```sh
 npm ci
 npm run build
+npm run build:app
 ```
 
 Backend, in a Python environment with `backend/requirements.txt` installed, from `backend/`:
