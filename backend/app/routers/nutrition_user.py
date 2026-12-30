@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import require_data_user, require_meal_write_user
+from app.auth import require_data_user, require_session_or_ingest_user
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.models import Meal, User
@@ -43,7 +43,7 @@ def nutrition_statistics(
 def create_meal(
     payload: MealCreate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_meal_write_user),
+    user: User = Depends(require_session_or_ingest_user),
     settings: Settings = Depends(get_settings),
 ) -> MealOut:
     existing = _find_existing_client_meal(db, user.id, payload.deviceId, payload.clientMealId)
@@ -65,7 +65,7 @@ def update_meal(
     meal_id: int,
     payload: MealUpdate,
     db: Session = Depends(get_db),
-    user: User = Depends(require_meal_write_user),
+    user: User = Depends(require_session_or_ingest_user),
     settings: Settings = Depends(get_settings),
 ) -> MealOut:
     meal = _get_active_meal(db, user.id, meal_id)
@@ -79,7 +79,7 @@ def update_meal(
 def delete_meal(
     meal_id: int,
     db: Session = Depends(get_db),
-    user: User = Depends(require_meal_write_user),
+    user: User = Depends(require_session_or_ingest_user),
 ) -> dict[str, bool | int]:
     meal = _get_active_meal(db, user.id, meal_id)
     meal.deleted_at = datetime.now(timezone.utc)
@@ -93,7 +93,7 @@ def list_meals(
     from_: date | None = Query(default=None, alias="from"),
     to: date | None = None,
     db: Session = Depends(get_db),
-    user: User = Depends(require_data_user),
+    user: User = Depends(require_session_or_ingest_user),
     settings: Settings = Depends(get_settings),
 ) -> MealListResponse:
     from_date, to_date = _date_range(date_, from_, to, user, settings.app_timezone)
@@ -105,7 +105,7 @@ def list_meals(
 def daily_summary(
     date_: date = Query(alias="date"),
     db: Session = Depends(get_db),
-    user: User = Depends(require_data_user),
+    user: User = Depends(require_session_or_ingest_user),
     settings: Settings = Depends(get_settings),
 ) -> NutritionSummaryResponse:
     return _summary(db, user, date_, date_, settings.app_timezone)
@@ -128,7 +128,7 @@ def range_summary(
 def nutrition_trends(
     to: date | None = None,
     db: Session = Depends(get_db),
-    user: User = Depends(require_data_user),
+    user: User = Depends(require_session_or_ingest_user),
     settings: Settings = Depends(get_settings),
 ) -> NutritionTrendsResponse:
     end_date = to or current_nutrition_date(user, settings.app_timezone)

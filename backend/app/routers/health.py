@@ -16,7 +16,7 @@ from app.crud import (
 from app.database import get_db
 from app.health_hub import HealthHubResponse, get_health_hub
 from app.models import Device, HealthSnapshot, User
-from app.auth import require_data_user
+from app.auth import require_session_or_ingest_user
 from app.schemas import (
     DeviceOut,
     HistoryPoint,
@@ -35,7 +35,7 @@ def health_hub(
     deviceId: str = Query(min_length=1),
     days: Literal["7", "14", "30"] = "7",
     db: Session = Depends(get_db),
-    user: User = Depends(require_data_user),
+    user: User = Depends(require_session_or_ingest_user),
     settings: Settings = Depends(get_settings),
 ) -> HealthHubResponse:
     """Latest daily summaries for the device's current calendar window (up to 512 hub snapshots)."""
@@ -46,7 +46,7 @@ def health_hub(
 
 
 @router.get("/latest", response_model=LatestSnapshotResponse)
-def latest_health(deviceId: str | None = None, db: Session = Depends(get_db), user: User = Depends(require_data_user)) -> LatestSnapshotResponse:
+def latest_health(deviceId: str | None = None, db: Session = Depends(get_db), user: User = Depends(require_session_or_ingest_user)) -> LatestSnapshotResponse:
     device = get_device(db, user.id, deviceId)
     if device is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device not found")
@@ -60,7 +60,7 @@ def health_history(
     from_: datetime | None = Query(default=None, alias="from"),
     to: datetime | None = None,
     db: Session = Depends(get_db),
-    user: User = Depends(require_data_user),
+    user: User = Depends(require_session_or_ingest_user),
 ) -> HistoryResponse:
     if metric not in HISTORY_METRICS:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Unsupported metric")
@@ -81,7 +81,7 @@ def recent_snapshots(
     from_: datetime | None = Query(default=None, alias="from"),
     to: datetime | None = None,
     db: Session = Depends(get_db),
-    user: User = Depends(require_data_user),
+    user: User = Depends(require_session_or_ingest_user),
 ) -> RecentSnapshotsResponse:
     device = get_device(db, user.id, deviceId)
     if device is None:
@@ -91,7 +91,7 @@ def recent_snapshots(
 
 
 @router.get("/snapshot/{snapshot_id}", response_model=SnapshotDetailResponse)
-def snapshot_detail(snapshot_id: int, db: Session = Depends(get_db), user: User = Depends(require_data_user)) -> SnapshotDetailResponse:
+def snapshot_detail(snapshot_id: int, db: Session = Depends(get_db), user: User = Depends(require_session_or_ingest_user)) -> SnapshotDetailResponse:
     snapshot = get_snapshot_by_id(db, user.id, snapshot_id)
     if snapshot is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Snapshot not found")

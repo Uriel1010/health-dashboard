@@ -120,21 +120,20 @@ def require_ingest_user(request: Request, db: Session = Depends(get_db)) -> User
 
 
 
-def require_meal_write_user(
+def require_session_or_ingest_user(
     request: Request,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> User:
-    """Allow meal management from either ingest token or browser session."""
+    """Prefer explicit ingest credentials and preserve browser checks for session requests."""
     authorization = request.headers.get("Authorization", "")
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() == "bearer" and token:
         return require_ingest_user(request, db)
-    validate_request_origin(request, settings)
-    user = get_current_user(request, db, settings)
-    if user.must_change_password:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Password change required")
-    return user
+    if request.method != "GET":
+        validate_request_origin(request, settings)
+    return require_data_user(get_current_user(request, db, settings))
+
 
 def validate_request_origin(request: Request, settings: Settings) -> None:
     origin = request.headers.get("Origin")
