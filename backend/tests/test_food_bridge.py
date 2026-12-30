@@ -41,7 +41,8 @@ class BridgeTests(unittest.TestCase):
         self.grant = {"enabled": True, "key_id": "test-key", "sites_owner_id": "test-ido", "user_id": 1, "username_normalized": "test-ido", "public_key_pem": self.key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo).decode()}
         self.grant_path.write_text(json.dumps(self.grant))
         self.engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
-        for table in [User.__table__, Meal.__table__, BridgeNonce.__table__]:
+        from app.push import PushInstallation
+        for table in [User.__table__, Meal.__table__, BridgeNonce.__table__, PushInstallation.__table__]:
             table.create(self.engine)
         with Session(self.engine) as db:
             for i, name in [(1, "test-ido"), (2, "test-other")]:

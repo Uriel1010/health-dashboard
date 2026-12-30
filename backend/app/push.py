@@ -1,6 +1,8 @@
 """Account/session-bound meal push outbox. No meal contents leave the server."""
 import asyncio
 import hashlib
+import json
+from typing import Literal
 import logging
 import os
 import secrets
@@ -50,9 +52,12 @@ class MealPushDelivery(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
 
 
-class Registration(BaseModel):
+class Identity(BaseModel):
     installationId: str = Field(pattern=r"^[a-f0-9-]{36}$")
     installationSecret: str = Field(min_length=40, max_length=128)
+
+
+class Registration(Identity):
     token: str = Field(min_length=32, max_length=4096)
     enabled: bool = True
 
@@ -68,6 +73,12 @@ def notification_meal(meal_id: int, db: Session = Depends(get_db), user: User = 
 
 @router.post("/installations")
 def register(payload: Registration, request: Request, db: Session = Depends(get_db), user: User = Depends(require_data_user)):
+    if payload.token.startswith("web:"):
+        raise HTTPException(422, "Invalid FCM token")
+    return save_registration(payload, request, db, user)
+
+
+def save_registration(payload, request, db, user):
     settings = get_settings()
     validate_request_origin(request, settings)
     session = db.scalar(select(BrowserSession).where(BrowserSession.token_hash == token_hash(request.cookies.get(settings.session_cookie_name, ""))))
@@ -90,7 +101,53 @@ def register(payload: Registration, request: Request, db: Session = Depends(get_
     row.token, row.token_hash = payload.token, hashed_token
     row.enabled, row.updated_at = payload.enabled, now()
     db.commit()
-    return {"binding": row.binding, "available": bool(os.getenv("FCM_PROJECT_ID"))}
+    return {"binding": row.binding, "available": bool(web_key() if payload.token.startswith("web:") else os.getenv("FCM_PROJECT_ID"))}
+
+
+class Keys(BaseModel):
+    auth: str = Field(pattern=r"^[A-Za-z0-9_-]{22}={0,2}$")
+    p256dh: str = Field(pattern=r"^[A-Za-z0-9_-]{87}=?$")
+
+
+class Subscription(BaseModel):
+    endpoint: str = Field(max_length=2048, pattern=r"^https://(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com)/[a-zA-Z0-9_:/=-]+$")
+    keys: Keys
+
+
+class WebRegistration(Identity):
+    subscription: Subscription
+    lang: Literal["he", "en"]
+
+
+def web_key():
+    if os.getenv("VAPID_PRIVATE_KEY") and os.getenv("VAPID_SUBJECT"):
+        return os.getenv("VAPID_PUBLIC_KEY")
+
+
+@router.get("/web")
+def configuration(user: User = Depends(require_data_user)):
+    return {"key": web_key()}
+
+
+@router.post("/web")
+def register_web(payload: WebRegistration, request: Request, db: Session = Depends(get_db), user: User = Depends(require_data_user)):
+    if not web_key():
+        raise HTTPException(503, "Web push unavailable")
+    token = "web:" + payload.lang + ":" + payload.subscription.model_dump_json()
+    registration = Registration(**payload.model_dump(exclude={"subscription", "lang"}), token=token)
+    return save_registration(registration, request, db, user)
+
+
+@router.post("/web/disable")
+def disable_web(payload: Identity, request: Request, db: Session = Depends(get_db), user: User = Depends(require_data_user)):
+    validate_request_origin(request, get_settings())
+    row = db.get(PushInstallation, payload.installationId)
+    secret = hashlib.sha256(payload.installationSecret.encode()).hexdigest()
+    if row and row.user_id == user.id and row.token.startswith("web:") and secrets.compare_digest(row.secret_hash, secret):
+        row.enabled = False
+        row.binding = secrets.token_hex(24)
+        db.commit()
+    return {"enabled": False}
 
 
 @event.listens_for(Session, "after_flush")
@@ -123,7 +180,27 @@ def send_fcm(installation, delivery):
         result.raise_for_status()
 
 
-def drain_one(sender=send_fcm):
+def send_notification(installation, delivery):
+    if not installation.token.startswith("web:"):
+        return send_fcm(installation, delivery)
+    from pywebpush import webpush, WebPushException
+    import requests
+    _, lang, raw = installation.token.split(":", 2)
+    subscription = Subscription.model_validate_json(raw)
+    with requests.Session() as http:
+        http.max_redirects = 0
+        try:
+            webpush(subscription_info=subscription.model_dump(), requests_session=http,
+                    data=json.dumps({"mealId": delivery.meal_id, "lang": lang}),
+                    vapid_private_key=os.environ["VAPID_PRIVATE_KEY"],
+                    vapid_claims={"sub": os.environ["VAPID_SUBJECT"]}, timeout=15, ttl=3600)
+        except WebPushException as exc:
+            if exc.response is not None and exc.response.status_code in (404, 410):
+                raise InvalidToken() from exc
+            raise
+
+
+def drain_one(sender=send_notification):
     with SessionLocal() as db:
         delivery = db.scalar(select(MealPushDelivery).where(MealPushDelivery.completed_at.is_(None), MealPushDelivery.next_attempt_at <= now())
             .order_by(MealPushDelivery.id).with_for_update(skip_locked=True).limit(1))
@@ -158,7 +235,7 @@ def drain_one(sender=send_fcm):
 async def run_sender():
     while True:
         try:
-            active = bool(os.getenv("FCM_PROJECT_ID")) and await asyncio.to_thread(drain_one)
+            active = bool(os.getenv("FCM_PROJECT_ID") or web_key()) and await asyncio.to_thread(drain_one)
         except asyncio.CancelledError:
             raise
         except Exception:

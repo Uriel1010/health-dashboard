@@ -84,7 +84,10 @@ app.include_router(users.router)
 @app.get("/{frontend_path:path}", include_in_schema=False)
 def frontend_proxy(frontend_path: str, request: Request) -> Response:
     """Serve the frontend when the public tunnel terminates at the API port."""
-    target = f"http://frontend:3000/{frontend_path}"
+    if frontend_path == "app":
+        return Response(status_code=307, headers={"Location": "/app/" + (f"?{request.url.query}" if request.url.query else "")})
+    host = "webapp:80" if frontend_path.startswith("app/") else "frontend:3000"
+    target = f"http://{host}/{frontend_path}"
     if request.url.query:
         target = f"{target}?{request.url.query}"
     upstream_request = UrlRequest(

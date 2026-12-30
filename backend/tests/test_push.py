@@ -23,6 +23,31 @@ def sqlite_json(type_, compiler, **kw):
 
 
 class PushTests(unittest.TestCase):
+    @patch.dict(os.environ, VAPID_PRIVATE_KEY="private", VAPID_PUBLIC_KEY="public", VAPID_SUBJECT="mailto:test@example.org")
+    def test_web_registration_and_private_delivery(self):
+        from app.push import WebRegistration, register_web, send_notification
+        import json
+        payload = WebRegistration(
+            installationId=self.install.id, installationSecret="x"*48, lang="he",
+            subscription={"endpoint": "https://web.push.apple.com/abc",
+                          "keys": {"auth": "x"*22, "p256dh": "y"*87}})
+        self.assertTrue(register_web(payload, self.request(), self.db, self.user)["available"])
+        with patch("pywebpush.webpush") as send:
+            send_notification(self.install, SimpleNamespace(meal_id=12))
+            self.assertEqual(json.loads(send.call_args.kwargs["data"]), {"mealId":12, "lang":"he"})
+        from app.push import disable_web
+        disable_web(payload, self.request(), self.db, self.other)
+        self.assertTrue(self.install.enabled)
+        disable_web(payload, self.request(), self.db, self.user)
+        self.assertFalse(self.install.enabled)
+
+    def test_web_registration_rejects_arbitrary_hosts(self):
+        from app.push import Subscription
+        from pydantic import ValidationError
+        with self.assertRaises(ValidationError):
+            Subscription(endpoint="https://web.push.apple.com.example.org/x",
+                         keys={"auth":"x"*22, "p256dh":"y"*87})
+
     def setUp(self):
         self.engine = create_engine("sqlite://")
         Base.metadata.create_all(self.engine)

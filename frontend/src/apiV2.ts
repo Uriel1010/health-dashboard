@@ -18,7 +18,7 @@ import type { NutritionStatistics } from "./statisticsTypes";
 import type { HealthHubResponse, HubRange } from "./healthHubTypes";
 
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
-const defaultApiBaseUrl = window.location.port === "3016"
+const defaultApiBaseUrl = window.location.port === "3016" && !window.location.pathname.startsWith("/app/")
   ? `${window.location.protocol}//${window.location.hostname}:8015`
   : window.location.origin;
 export const API_BASE_URL = (configuredApiBaseUrl || defaultApiBaseUrl).replace(/\/$/, "");

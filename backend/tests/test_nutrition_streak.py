@@ -48,6 +48,8 @@ class NutritionStreakTests(unittest.TestCase):
         engine = create_engine("sqlite://")
         User.__table__.create(engine)
         Meal.__table__.create(engine)
+        from app.push import PushInstallation
+        PushInstallation.__table__.create(engine)
         settings = Settings(APP_TIMEZONE="UTC")
         with Session(engine) as db:
             db.add(self.user)

@@ -44,6 +44,12 @@ services:
     depends_on:
       - api
 
+  webapp:
+    build:
+      context: ./frontend
+      dockerfile: webapp/Dockerfile
+    restart: unless-stopped
+
   cloudflared:
     image: cloudflare/cloudflared:latest
     profiles:
@@ -53,6 +59,7 @@ services:
     depends_on:
       - api
       - frontend
+      - webapp
 
 volumes:
   postgres_data:
